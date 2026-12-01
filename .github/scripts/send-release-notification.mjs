@@ -1,0 +1,83 @@
+import { appendFile } from 'node:fs/promises';
+import { initializeApp, cert } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
+
+function check(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+async function main() {
+  const version = String(process.env.APK_VERSION || '').trim();
+  const build = Number(process.env.APK_BUILD);
+  const tag = String(process.env.RELEASE_TAG || '').trim();
+  const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+
+  check(/^\d+(\.\d+){1,3}$/.test(version), 'Invalid APK version.');
+  check(Number.isSafeInteger(build) && build >= 0, 'Invalid APK build number.');
+  check(tag === 'v' + version, 'Release tag does not match the APK version.');
+  check(serviceAccountJson, 'Missing secret FIREBASE_SERVICE_ACCOUNT_JSON.');
+
+  let account;
+  try {
+    account = JSON.parse(serviceAccountJson);
+  } catch {
+    throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON.');
+  }
+
+  check(account.project_id === 'matjar-yemen', 'Firebase service account belongs to the wrong project.');
+  check(account.client_email && account.private_key, 'Firebase service account JSON is incomplete.');
+
+  const app = initializeApp({
+    credential: cert(account),
+    projectId: 'matjar-yemen',
+  });
+
+  const releaseUrl =
+    'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/' +
+    encodeURIComponent(tag);
+
+  const messageId = await getMessaging(app).send({
+    topic: 'all_users',
+    notification: {
+      title: 'تحديث جديد لتطبيق متجر يمن',
+      body:
+        'يتوفر الإصدار ' +
+        version +
+        ' الآن. افتح التطبيق للتحقق من التحديث، ويمكنك تنزيله من صفحة الإصدارات على GitHub.',
+    },
+    data: {
+      type: 'app_update',
+      route: '/notifications',
+      version,
+      build: String(build),
+      releaseUrl,
+    },
+    android: {
+      priority: 'high',
+      notification: {
+        channelId: 'matjar_default_channel',
+      },
+    },
+  });
+
+  console.log('SUCCESS: FCM notification sent to topic all_users.');
+  console.log('Release: ' + releaseUrl);
+  console.log('Firebase message ID: ' + messageId);
+
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    await appendFile(
+      process.env.GITHUB_STEP_SUMMARY,
+      '## Matjar Yemen update notification\n' +
+        '- Version: ' + version + '+' + build + '\n' +
+        '- Target: FCM topic `all_users`\n' +
+        '- Result: **Sent successfully**\n' +
+        '- Release: ' + releaseUrl + '\n',
+      'utf8',
+    );
+  }
+}
+
+main().catch((error) => {
+  console.error('Matjar Yemen FCM notification failed:', error.message);
+  process.exitCode = 1;
+});
