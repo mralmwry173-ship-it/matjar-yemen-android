@@ -82,15 +82,25 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install deployment and Firebase Admin libraries
-        run: npm install --no-save --no-package-lock --no-audit --no-fund netlify-cli firebase-admin
+      - name: Install Firebase Admin for notification
+        run: npm install --no-save --no-package-lock --no-audit --no-fund firebase-admin
 
-      - name: Publish update manifest and send notification to all_users
+      - name: Send update notification to all_users
+        env:
+          APK_VERSION: ${{ steps.apk.outputs.version }}
+          APK_BUILD: ${{ steps.apk.outputs.build }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: node .github/scripts/send-release-notification.mjs
+
+      - name: Try publishing update manifest on Netlify
+        continue-on-error: true
         env:
           APK_VERSION: ${{ steps.apk.outputs.version }}
           APK_BUILD: ${{ steps.apk.outputs.build }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_NOTES: ${{ github.event.release.body }}
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-        run: node .github/scripts/publish-release.mjs
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund netlify-cli
+          node .github/scripts/publish-release.mjs
