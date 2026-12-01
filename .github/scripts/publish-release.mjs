@@ -60,7 +60,6 @@ function compareVersion(a, b) {
 
 async function main() {
   check(SITE_ID !== IMAGEKIT_SITE_ID, 'Refusing to deploy to the ImageKit site.');
-  check(process.env.NETLIFY_AUTH_TOKEN, 'Missing secret NETLIFY_AUTH_TOKEN.');
   check(process.env.FIREBASE_SERVICE_ACCOUNT_JSON, 'Missing secret FIREBASE_SERVICE_ACCOUNT_JSON.');
 
   const version = String(process.env.APK_VERSION || '').trim();
@@ -73,6 +72,31 @@ async function main() {
   const account = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
   check(account.project_id === 'matjar-yemen', 'Firebase service account is for the wrong project.');
   check(account.client_email && account.private_key, 'Firebase service account JSON is incomplete.');
+
+  // Send the user notification before contacting Netlify. This keeps release alerts
+  // working even when production deploys are paused by the Netlify plan.
+  const firebaseApp = initializeApp({ credential: cert(account), projectId: 'matjar-yemen' });
+  const messageId = await getMessaging(firebaseApp).send({
+    topic: 'all_users',
+    notification: {
+      title: 'تحديث جديد لتطبيق متجر يمن',
+      body: 'يتوفر الإصدار ' + version + ' الآن. افتح التطبيق للتحقق من التحديث، أو نزّله من صفحة إصدارات متجر يمن على GitHub.',
+    },
+    data: {
+      type: 'app_update',
+      route: '/notifications',
+      version,
+      build: String(build),
+      releaseUrl: 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/' + encodeURIComponent(tag),
+    },
+    android: { priority: 'high', notification: { channelId: 'matjar_default_channel' } },
+  });
+  console.log('SUCCESS: FCM notification sent to topic all_users. Message ID: ' + messageId);
+
+  check(
+    process.env.NETLIFY_AUTH_TOKEN,
+    'Missing secret NETLIFY_AUTH_TOKEN; the notification was sent, but the update manifest cannot be deployed.',
+  );
 
   const previousResponse = await fetch(BASE_URL + '/app-update.json?check=' + Date.now(), {
     headers: { 'cache-control': 'no-cache' },
@@ -129,19 +153,7 @@ async function main() {
   const live = await verifyResponse.json();
   check(live.appId === APP_ID && live.latestVersion === version && Number(live.latestBuildNumber) === build && live.apkUrl === APK_URL, 'Published manifest values do not match this APK.');
 
-  const firebaseApp = initializeApp({ credential: cert(account), projectId: 'matjar-yemen' });
-  const messageId = await getMessaging(firebaseApp).send({
-    topic: 'all_users',
-    notification: {
-      title: 'تحديث جديد لتطبيق متجر يمن',
-      body: 'يتوفر الإصدار ' + version + ' الآن. افتح التطبيق لتحديثه والاستفادة من التحسينات الجديدة.',
-    },
-    data: { type: 'app_update', route: '/notifications', version, build: String(build) },
-    android: { priority: 'high', notification: { channelId: 'matjar_default_channel' } },
-  });
-
   console.log('SUCCESS: app-update.json published for ' + version + '+' + build);
-  console.log('SUCCESS: FCM notification sent to topic all_users. Message ID: ' + messageId);
 }
 
 main().catch(error => {
