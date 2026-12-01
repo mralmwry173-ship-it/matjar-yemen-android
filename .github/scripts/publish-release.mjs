@@ -2,8 +2,6 @@ import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
-import { initializeApp, cert } from 'firebase-admin/app';
-import { getMessaging } from 'firebase-admin/messaging';
 
 const SITE_ID = 'adcca874-b8a6-431d-b7cc-59a3a3ac19fd';
 const IMAGEKIT_SITE_ID = '385e24bd-629f-4857-9c1a-1e0dfd56de80';
@@ -60,7 +58,7 @@ function compareVersion(a, b) {
 
 async function main() {
   check(SITE_ID !== IMAGEKIT_SITE_ID, 'Refusing to deploy to the ImageKit site.');
-  check(process.env.FIREBASE_SERVICE_ACCOUNT_JSON, 'Missing secret FIREBASE_SERVICE_ACCOUNT_JSON.');
+  check(process.env.NETLIFY_AUTH_TOKEN, 'Missing secret NETLIFY_AUTH_TOKEN.');
 
   const version = String(process.env.APK_VERSION || '').trim();
   const build = Number(process.env.APK_BUILD);
@@ -68,35 +66,6 @@ async function main() {
   check(/^\d+(\.\d+){1,3}$/.test(version), 'Invalid APK version: ' + version);
   check(Number.isSafeInteger(build) && build >= 0, 'Invalid APK build number.');
   check(tag === 'v' + version, 'GitHub release tag must be v' + version + '.');
-
-  const account = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
-  check(account.project_id === 'matjar-yemen', 'Firebase service account is for the wrong project.');
-  check(account.client_email && account.private_key, 'Firebase service account JSON is incomplete.');
-
-  // Send the user notification before contacting Netlify. This keeps release alerts
-  // working even when production deploys are paused by the Netlify plan.
-  const firebaseApp = initializeApp({ credential: cert(account), projectId: 'matjar-yemen' });
-  const messageId = await getMessaging(firebaseApp).send({
-    topic: 'all_users',
-    notification: {
-      title: 'تحديث جديد لتطبيق متجر يمن',
-      body: 'يتوفر الإصدار ' + version + ' الآن. افتح التطبيق للتحقق من التحديث، أو نزّله من صفحة إصدارات متجر يمن على GitHub.',
-    },
-    data: {
-      type: 'app_update',
-      route: '/notifications',
-      version,
-      build: String(build),
-      releaseUrl: 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/' + encodeURIComponent(tag),
-    },
-    android: { priority: 'high', notification: { channelId: 'matjar_default_channel' } },
-  });
-  console.log('SUCCESS: FCM notification sent to topic all_users. Message ID: ' + messageId);
-
-  check(
-    process.env.NETLIFY_AUTH_TOKEN,
-    'Missing secret NETLIFY_AUTH_TOKEN; the notification was sent, but the update manifest cannot be deployed.',
-  );
 
   const previousResponse = await fetch(BASE_URL + '/app-update.json?check=' + Date.now(), {
     headers: { 'cache-control': 'no-cache' },
