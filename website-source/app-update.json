@@ -1,0 +1,11 @@
+{
+    "appId":  "com.yemenstore.matjar_yemen",
+    "latestVersion":  "1.0.2",
+    "latestBuildNumber":  3,
+    "minimumSupportedVersion":  "0.0.0",
+    "minimumSupportedBuildNumber":  0,
+    "forceUpdate":  false,
+    "apkUrl":  "https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest/download/app-release.apk",
+    "releaseUrl":  "https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest",
+    "releaseNotes":  "تحديث متجر يمن إلى الإصدار 1.0.2: إمكانية بدء تنزيل التحديث مباشرة عند الضغط على إشعار التطبيق."
+}
