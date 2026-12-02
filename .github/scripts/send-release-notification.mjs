@@ -35,32 +35,36 @@ async function main() {
   const releaseUrl =
     'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/' +
     encodeURIComponent(tag);
+  const apkUrl =
+    'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest/download/app-release.apk';
 
   const messageId = await getMessaging(app).send({
     topic: 'all_users',
     notification: {
       title: 'تحديث جديد لتطبيق متجر يمن',
       body:
-        'يتوفر الإصدار ' +
-        version +
-        ' الآن. افتح التطبيق للتحقق من التحديث، ويمكنك تنزيله من صفحة الإصدارات على GitHub.',
+        'الإصدار ' + version + ' متوفر الآن. اضغط على الإشعار لفتح التطبيق، ثم اضغط «تحديث التطبيق» لتنزيل النسخة الجديدة.',
     },
     data: {
       type: 'app_update',
       route: '/notifications',
       version,
       build: String(build),
+      apkUrl,
       releaseUrl,
     },
     android: {
       priority: 'high',
       notification: {
         channelId: 'matjar_default_channel',
+        tag: 'matjar-app-update-' + version + '-' + build,
       },
     },
   });
 
   console.log('SUCCESS: FCM notification sent to topic all_users.');
+  console.log('Version: ' + version + '+' + build);
+  console.log('APK: ' + apkUrl);
   console.log('Release: ' + releaseUrl);
   console.log('Firebase message ID: ' + messageId);
 
@@ -71,6 +75,7 @@ async function main() {
         '- Version: ' + version + '+' + build + '\n' +
         '- Target: FCM topic `all_users`\n' +
         '- Result: **Sent successfully**\n' +
+        '- APK: ' + apkUrl + '\n' +
         '- Release: ' + releaseUrl + '\n',
       'utf8',
     );
