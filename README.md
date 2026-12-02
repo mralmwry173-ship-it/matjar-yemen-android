@@ -7,14 +7,14 @@
 
 <p align="center">
   <a href="https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest/download/app-release.apk">
-    <strong>⬇️ تحميل تطبيق متجر يمن APK - أحدث إصدار</strong>
+    <strong>⬇️ تحميل أحدث إصدار من تطبيق متجر يمن APK</strong>
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/v1.0.1">تفاصيل الإصدار 1.0.1</a>
+  <a href="https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest">عرض أحدث إصدار وملاحظات التحديث</a>
   ·
-  <a href="https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases">كل الإصدارات</a>
+  <a href="https://raw.githubusercontent.com/mralmwry173-ship-it/matjar-yemen-android/main/app-update.json">بيان تحديث التطبيق</a>
 </p>
 
 ---
@@ -23,32 +23,30 @@
 
 تطبيق **متجر يمن** هو تطبيق تسوق لنظام Android يتيح للمستخدم استكشاف المتاجر والمنتجات، وإدارة سلة التسوق، ومتابعة الطلبات من الهاتف.
 
-## معلومات آخر إصدار منشور
+## معلومات التنزيل
 
 | البيان | التفاصيل |
 |---|---|
 | اسم التطبيق | متجر يمن |
-| الإصدار المنشور | 1.0.1 |
-| رقم البناء | 2 |
+| الإصدار | أحدث إصدار منشور في GitHub Releases |
 | النظام | Android |
 | نوع الملف | APK |
-| الحجم | نحو 77.74 MB |
 | معرّف التطبيق | `com.yemenstore.matjar_yemen` |
 
 ## طريقة التثبيت
 
-1. افتح رابط **تحميل أحدث إصدار** أعلاه.
+1. اضغط رابط **تحميل أحدث إصدار** أعلاه.
 2. انتظر اكتمال تنزيل ملف APK على هاتف Android.
 3. افتح الملف من إشعارات التنزيل أو مجلد التنزيلات.
 4. عند ظهور مطالبة Android، اسمح بالتثبيت من هذا المصدر إذا لزم الأمر.
 5. اضغط **تثبيت**. يجب أن يكون التحديث موقعًا بالتوقيع نفسه المستخدم في النسخة المثبتة.
 
-> نزّل ملف التطبيق من رابط الإصدارات الرسمي أعلاه فقط. تنزيل APK لا يثبته تلقائيًا؛ سيطلب Android تأكيد التثبيت.
+> نزّل التطبيق من صفحة الإصدارات الرسمية فقط. تنزيل APK لا يثبته تلقائيًا؛ سيطلب Android تأكيد التثبيت.
 
-## روابط التنزيل الرسمية
+## الروابط الرسمية
 
 - [تحميل APK مباشرة](https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest/download/app-release.apk)
-- [صفحة أحدث إصدار](https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest)
+- [صفحة جميع الإصدارات](https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases)
 - [موقع متجر يمن الرسمي](https://matjar-yemen-official-mralmwry173.netlify.app/)
 
 ---
