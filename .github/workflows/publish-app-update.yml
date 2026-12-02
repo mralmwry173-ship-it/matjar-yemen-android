@@ -16,7 +16,7 @@ on:
         type: boolean
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: matjar-yemen-release-${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.event.release.tag_name }}
@@ -99,8 +99,84 @@ jobs:
           node-version: 22
           package-manager-cache: false
 
-      # Critical ordering: if Netlify cannot publish the manifest, the workflow
-      # stops here and no notification is sent that would promise an update.
+      # GitHub-hosted mirror is the durable source for current/new app builds.
+      # Publish it first so notification sending is not coupled to Netlify deploy credits.
+      - name: Publish GitHub-hosted update manifest mirror
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_VERSION: ${{ steps.apk.outputs.version }}
+          APK_BUILD: ${{ steps.apk.outputs.build }}
+          RELEASE_TAG: ${{ env.RELEASE_TAG }}
+          RELEASE_NOTES: ${{ github.event.release.body }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          const ownerRepo = process.env.GITHUB_REPOSITORY;
+          const [owner, repo] = ownerRepo.split('/');
+          const token = process.env.GH_TOKEN;
+          const version = process.env.APK_VERSION;
+          const build = Number(process.env.APK_BUILD);
+          const tag = process.env.RELEASE_TAG;
+          const notes = (process.env.RELEASE_NOTES || '').trim().slice(0, 1200) || 'تحديثات وتحسينات تطبيق متجر يمن.';
+          if (!/^\\d+(\\.\\d+){1,3}$/.test(version) || !Number.isSafeInteger(build) || build < 1 || tag !== 'v' + version) {
+            throw new Error('Invalid release metadata for update manifest.');
+          }
+          const api = 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/app-update.json';
+          const headers = {
+            'Authorization': 'Bearer ' + token,
+            'Accept': 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            'Content-Type': 'application/json'
+          };
+          let existingSha;
+          const currentResponse = await fetch(api + '?ref=main', { headers });
+          if (currentResponse.ok) {
+            const currentFile = await currentResponse.json();
+            existingSha = currentFile.sha;
+            const old = JSON.parse(Buffer.from(currentFile.content.replace(/\\n/g, ''), 'base64').toString('utf8'));
+            const compare = (a, b) => {
+              const aa = String(a || '0').split('.').map(Number);
+              const bb = String(b || '0').split('.').map(Number);
+              for (let i = 0; i < Math.max(aa.length, bb.length); i++) {
+                const d = (aa[i] || 0) - (bb[i] || 0);
+                if (d) return Math.sign(d);
+              }
+              return 0;
+            };
+            const versionOrder = compare(version, old.latestVersion);
+            if (versionOrder < 0 || (versionOrder === 0 && build <= Number(old.latestBuildNumber || 0))) {
+              throw new Error('Refusing to overwrite a newer/equal published manifest.');
+            }
+          } else if (currentResponse.status !== 404) {
+            throw new Error('Cannot read existing GitHub manifest: HTTP ' + currentResponse.status + ' ' + await currentResponse.text());
+          }
+          const manifest = {
+            appId: 'com.yemenstore.matjar_yemen',
+            latestVersion: version,
+            latestBuildNumber: build,
+            minimumSupportedVersion: '0.0.0',
+            minimumSupportedBuildNumber: 0,
+            forceUpdate: false,
+            apkUrl: 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest/download/app-release.apk',
+            releaseUrl: 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest',
+            releaseNotes: notes
+          };
+          const body = {
+            message: 'chore: publish app update manifest ' + version + '+' + build,
+            content: Buffer.from(JSON.stringify(manifest, null, 2) + '\\n').toString('base64'),
+            branch: 'main'
+          };
+          if (existingSha) body.sha = existingSha;
+          const putResponse = await fetch(api, { method: 'PUT', headers, body: JSON.stringify(body) });
+          if (!putResponse.ok) {
+            throw new Error('Cannot publish GitHub manifest: HTTP ' + putResponse.status + ' ' + await putResponse.text());
+          }
+          console.log('SUCCESS: GitHub update manifest published for ' + version + '+' + build);
+          NODE
+
+      # Netlify remains a best-effort mirror. A paused Netlify deploy must not block
+      # a valid GitHub manifest or suppress a notification about a ready APK.
       - name: Publish update manifest on the official Netlify site
         env:
           APK_VERSION: ${{ steps.apk.outputs.version }}
@@ -108,6 +184,7 @@ jobs:
           RELEASE_TAG: ${{ env.RELEASE_TAG }}
           RELEASE_NOTES: ${{ github.event.release.body }}
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        continue-on-error: true
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund netlify-cli
           node .github/scripts/publish-release.mjs
