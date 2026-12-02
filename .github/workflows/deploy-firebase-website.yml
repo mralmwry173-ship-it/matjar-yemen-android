@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 20
     env:
       RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.event.release.tag_name }}
-      FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      FIREBASE_HOSTING_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_HOSTING_SERVICE_ACCOUNT_JSON }}
 
     steps:
       - name: Check out Matjar Yemen repository
@@ -269,8 +269,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "${FIREBASE_SERVICE_ACCOUNT_JSON:-}" || {
-            echo "Missing repository secret FIREBASE_SERVICE_ACCOUNT_JSON." >&2
+          test -n "${FIREBASE_HOSTING_SERVICE_ACCOUNT_JSON:-}" || {
+            echo "Missing repository secret FIREBASE_HOSTING_SERVICE_ACCOUNT_JSON." >&2
             exit 1
           }
           SA_FILE="$RUNNER_TEMP/matjar-yemen-firebase-service-account.json"
