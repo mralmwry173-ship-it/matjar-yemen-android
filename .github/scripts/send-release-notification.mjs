@@ -38,12 +38,19 @@ async function main() {
   const apkUrl =
     'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest/download/app-release.apk';
 
+  // 1.0.2+3 is the migration build: older installed APKs cannot be taught
+  // remotely to open apkUrl. Direct notification-tap downloading starts after
+  // users install this build. For this one transition, send them to the site.
+  const isTapSupportMigration = version === '1.0.2' && build === 3;
+  const notificationBody = isTapSupportMigration
+    ? 'الإصدار ' + version + ' متوفر. افتح موقع متجر يمن في المتصفح ثم اضغط «تحميل التطبيق APK» لتثبيته.'
+    : 'الإصدار ' + version + ' متوفر الآن. اضغط على الإشعار لبدء تنزيل ملف APK مباشرة، ثم افتح الملف واضغط «تثبيت».';
+
   const messageId = await getMessaging(app).send({
     topic: 'all_users',
     notification: {
       title: 'تحديث جديد لتطبيق متجر يمن',
-      body:
-        'الإصدار ' + version + ' متوفر الآن. اضغط على الإشعار لبدء تنزيل ملف APK مباشرة، ثم افتح الملف واضغط «تثبيت».',
+      body: notificationBody,
     },
     data: {
       type: 'app_update',
