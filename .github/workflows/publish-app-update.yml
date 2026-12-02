@@ -119,7 +119,7 @@ jobs:
           const build = Number(process.env.APK_BUILD);
           const tag = process.env.RELEASE_TAG;
           const notes = (process.env.RELEASE_NOTES || '').trim().slice(0, 1200) || 'تحديثات وتحسينات تطبيق متجر يمن.';
-          if (!/^\\d+(\\.\\d+){1,3}$/.test(version) || !Number.isSafeInteger(build) || build < 1 || tag !== 'v' + version) {
+          if (!/^\d+(\.\\d+){1,3}$/.test(version) || !Number.isSafeInteger(build) || build < 1 || tag !== 'v' + version) {
             throw new Error('Invalid release metadata for update manifest.');
           }
           const api = 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/app-update.json';
@@ -134,7 +134,7 @@ jobs:
           if (currentResponse.ok) {
             const currentFile = await currentResponse.json();
             existingSha = currentFile.sha;
-            const old = JSON.parse(Buffer.from(currentFile.content.replace(/\\n/g, ''), 'base64').toString('utf8'));
+            const old = JSON.parse(Buffer.from(currentFile.content.replace(/\n/g, ''), 'base64').toString('utf8'));
             const compare = (a, b) => {
               const aa = String(a || '0').split('.').map(Number);
               const bb = String(b || '0').split('.').map(Number);
@@ -164,7 +164,7 @@ jobs:
           };
           const body = {
             message: 'chore: publish app update manifest ' + version + '+' + build,
-            content: Buffer.from(JSON.stringify(manifest, null, 2) + '\\n').toString('base64'),
+            content: Buffer.from(JSON.stringify(manifest, null, 2) + '\n').toString('base64'),
             branch: 'main'
           };
           if (existingSha) body.sha = existingSha;
@@ -189,8 +189,8 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund netlify-cli
           node .github/scripts/publish-release.mjs
 
-      # A manual manifest-only recovery run defaults to no notification.
-      # Release-published events notify only after the manifest deploy succeeded.
+      # Manual runs default to no notification. Release events notify only after
+      # the GitHub-hosted manifest mirror has been committed successfully.
       - name: Install Firebase Admin for notification
         if: ${{ github.event_name == 'release' || inputs.send_notification == true }}
         run: npm install --no-save --no-package-lock --no-audit --no-fund firebase-admin
