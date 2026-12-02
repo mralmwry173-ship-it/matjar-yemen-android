@@ -119,7 +119,7 @@ jobs:
           const build = Number(process.env.APK_BUILD);
           const tag = process.env.RELEASE_TAG;
           const notes = (process.env.RELEASE_NOTES || '').trim().slice(0, 1200) || 'تحديثات وتحسينات تطبيق متجر يمن.';
-          if (!/^\d+(\.\\d+){1,3}$/.test(version) || !Number.isSafeInteger(build) || build < 1 || tag !== 'v' + version) {
+          if (!/^\d+(\.\d+){1,3}$/.test(version) || !Number.isSafeInteger(build) || build < 1 || tag !== 'v' + version) {
             throw new Error('Invalid release metadata for update manifest.');
           }
           const api = 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/app-update.json';
