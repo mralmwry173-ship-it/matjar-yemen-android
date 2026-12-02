@@ -189,6 +189,44 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund netlify-cli@27.20.1
           node .github/scripts/publish-release.mjs
 
+      # Wait for the separate Firebase Hosting release workflow to publish and
+      # verify the matching website manifest before telling users to visit the site.
+      - name: Wait for Firebase website to serve this release
+        if: ${{ github.event_name == 'release' || inputs.send_notification == true }}
+        env:
+          EXPECTED_VERSION: ${{ steps.apk.outputs.version }}
+          EXPECTED_BUILD: ${{ steps.apk.outputs.build }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          const url = 'https://matjar-yemen.web.app/app-update.json';
+          const expectedVersion = process.env.EXPECTED_VERSION;
+          const expectedBuild = Number(process.env.EXPECTED_BUILD);
+          const deadline = Date.now() + 240000;
+          let lastStatus = 'not checked';
+          while (Date.now() < deadline) {
+            try {
+              const response = await fetch(url + '?release-check=' + Date.now(), { cache: 'no-store' });
+              lastStatus = 'HTTP ' + response.status;
+              if (response.ok) {
+                const manifest = await response.json();
+                if (manifest.appId === 'com.yemenstore.matjar_yemen' &&
+                    manifest.latestVersion === expectedVersion &&
+                    Number(manifest.latestBuildNumber) === expectedBuild) {
+                  console.log('SUCCESS: Firebase website serves ' + expectedVersion + '+' + expectedBuild);
+                  process.exit(0);
+                }
+                lastStatus = 'manifest version ' + manifest.latestVersion + '+' + manifest.latestBuildNumber;
+              }
+            } catch (error) {
+              lastStatus = error.message;
+            }
+            await new Promise(resolve => setTimeout(resolve, 8000));
+          }
+          throw new Error('Firebase website did not publish the expected app update before notification. Last result: ' + lastStatus);
+          NODE
+
       # Manual runs default to no notification. Release events notify only after
       # the GitHub-hosted manifest mirror has been committed successfully.
       - name: Install Firebase Admin for notification
