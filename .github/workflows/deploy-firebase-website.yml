@@ -20,13 +20,13 @@ concurrency:
 
 jobs:
   deploy-website:
-    if: \${{ github.event_name == 'workflow_dispatch' || (github.event.release.prerelease == false && github.event.release.draft == false) }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.release.prerelease == false && github.event.release.draft == false) }}
     name: Deploy official website and update manifest
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      RELEASE_TAG: \${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.event.release.tag_name }}
-      FIREBASE_SERVICE_ACCOUNT_JSON: \${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.event.release.tag_name }}
+      FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
 
     steps:
       - name: Check out Matjar Yemen repository
@@ -44,7 +44,7 @@ jobs:
 
       - name: Download the exact APK from this GitHub release
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -67,7 +67,7 @@ jobs:
           APP_ID=$(printf '%s\n' "$PACKAGE_LINE" | awk -F"name='" '{print $2}' | cut -d"'" -f1)
           VERSION_CODE=$(printf '%s\n' "$PACKAGE_LINE" | awk -F"versionCode='" '{print $2}' | cut -d"'" -f1)
           VERSION_NAME=$(printf '%s\n' "$PACKAGE_LINE" | awk -F"versionName='" '{print $2}' | cut -d"'" -f1)
-          RELEASE_VERSION="\${RELEASE_TAG#v}"
+          RELEASE_VERSION="${RELEASE_TAG#v}"
 
           test "$APP_ID" = "com.yemenstore.matjar_yemen" || {
             echo "Unexpected package ID: $APP_ID" >&2
@@ -92,10 +92,10 @@ jobs:
 
       - name: Prepare original website files and the new update manifest
         env:
-          APK_VERSION: \${{ steps.apk.outputs.version }}
-          APK_BUILD: \${{ steps.apk.outputs.build }}
-          RELEASE_NOTES: \${{ github.event.release.body }}
-          GH_TOKEN: \${{ github.token }}
+          APK_VERSION: ${{ steps.apk.outputs.version }}
+          APK_BUILD: ${{ steps.apk.outputs.build }}
+          RELEASE_NOTES: ${{ github.event.release.body }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -266,7 +266,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "\${FIREBASE_SERVICE_ACCOUNT_JSON:-}" || {
+          test -n "${FIREBASE_SERVICE_ACCOUNT_JSON:-}" || {
             echo "Missing repository secret FIREBASE_SERVICE_ACCOUNT_JSON." >&2
             exit 1
           }
@@ -289,8 +289,8 @@ jobs:
       - name: Verify the live website and update manifest
         shell: bash
         env:
-          EXPECTED_VERSION: \${{ steps.apk.outputs.version }}
-          EXPECTED_BUILD: \${{ steps.apk.outputs.build }}
+          EXPECTED_VERSION: ${{ steps.apk.outputs.version }}
+          EXPECTED_BUILD: ${{ steps.apk.outputs.build }}
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
