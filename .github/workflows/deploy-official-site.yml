@@ -1,0 +1,70 @@
+name: Deploy Matjar Yemen official website only
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published GitHub release tag to place on the website
+        required: true
+        default: v1.0.2
+        type: string
+      apk_build:
+        description: Android version code for this published APK
+        required: true
+        default: "3"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: matjar-yemen-official-site-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-site:
+    name: Update the official Matjar Yemen website
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      APK_BUILD: ${{ inputs.apk_build }}
+
+    steps:
+      - name: Check out website deployment scripts
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Download the exact APK from the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-apk
+          gh release download "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "app-release.apk" \
+            --dir release-apk
+          test -s release-apk/app-release.apk
+          echo "Downloaded APK size:"
+          stat -c '%s bytes' release-apk/app-release.apk
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install the pinned Netlify CLI
+        run: npm install --no-save --no-package-lock --no-audit --no-fund netlify-cli@27.20.1
+
+      - name: Deploy the official Matjar Yemen site without sending notifications
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          RELEASE_NOTES: "تحديث متجر يمن إلى الإصدار ${{ inputs.release_tag }}."
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_VERSION="${RELEASE_TAG#v}" node .github/scripts/publish-release.mjs
