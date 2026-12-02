@@ -186,7 +186,7 @@ jobs:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
         continue-on-error: true
         run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund netlify-cli
+          npm install --no-save --no-package-lock --no-audit --no-fund netlify-cli@27.20.1
           node .github/scripts/publish-release.mjs
 
       # Manual runs default to no notification. Release events notify only after
