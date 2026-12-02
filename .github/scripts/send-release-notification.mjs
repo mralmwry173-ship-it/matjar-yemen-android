@@ -43,7 +43,7 @@ async function main() {
   // users install this build. For this one transition, send them to the site.
   const isTapSupportMigration = version === '1.0.2' && build === 3;
   const notificationBody = isTapSupportMigration
-    ? 'الإصدار ' + version + ' متوفر. افتح موقع متجر يمن في المتصفح ثم اضغط «تحميل التطبيق APK» لتثبيته.'
+    ? 'الإصدار ' + version + ' متوفر. افتح موقع متجر يمن: https://matjar-yemen-official-mralmwry173.netlify.app ثم اضغط «تحميل التطبيق APK».'
     : 'الإصدار ' + version + ' متوفر الآن. اضغط على الإشعار لبدء تنزيل ملف APK مباشرة، ثم افتح الملف واضغط «تثبيت».';
 
   const messageId = await getMessaging(app).send({
