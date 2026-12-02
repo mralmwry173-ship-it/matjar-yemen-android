@@ -1,0 +1,103 @@
+name: One-time Matjar Yemen update announcement
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/one-time-update-announcement.yml
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    if: ${{ github.event.head_commit.message == 'chore: announce matjar update for tomorrow' }}
+    name: Send one advance notice to all app users
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Verify the currently published release and latest-download URL
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { readFile } from 'node:fs/promises';
+          const manifest = JSON.parse(await readFile('app-update.json', 'utf8'));
+          if (manifest.appId !== 'com.yemenstore.matjar_yemen') throw new Error('Unexpected Android app ID.');
+          if (manifest.latestVersion !== '1.0.2' || Number(manifest.latestBuildNumber) !== 3) {
+            throw new Error('The expected currently published release 1.0.2+3 was not found in app-update.json.');
+          }
+          const expectedApk = 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest/download/app-release.apk';
+          if (manifest.apkUrl !== expectedApk) throw new Error('The latest APK URL does not match the trusted GitHub release URL.');
+          console.log('Verified current manifest 1.0.2+3 and stable latest-APK URL.');
+          NODE
+          gh release view v1.0.2 --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets > release.json
+          node --input-type=module <<'NODE'
+          import { readFile } from 'node:fs/promises';
+          const r = JSON.parse(await readFile('release.json', 'utf8'));
+          if (r.isDraft || r.isPrerelease || !r.assets.some(a => a.name === 'app-release.apk')) {
+            throw new Error('The current official release does not contain app-release.apk.');
+          }
+          console.log('Verified official published APK asset.');
+          NODE
+
+      - name: Install Firebase Admin
+        run: npm install --no-save --no-package-lock --no-audit --no-fund firebase-admin
+
+      - name: Send one advance notification to all_users
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          GH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { initializeApp, cert } from 'firebase-admin/app';
+          import { getMessaging } from 'firebase-admin/messaging';
+
+          const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+          if (!raw) throw new Error('Missing FIREBASE_SERVICE_ACCOUNT_JSON secret.');
+          const account = JSON.parse(raw);
+          if (account.project_id !== 'matjar-yemen' || !account.client_email || !account.private_key) {
+            throw new Error('Firebase service account is incomplete or belongs to another project.');
+          }
+
+          const app = initializeApp({ credential: cert(account), projectId: 'matjar-yemen' });
+          const apkUrl = 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest/download/app-release.apk';
+          const releaseUrl = 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest';
+          const message = {
+            topic: 'all_users',
+            notification: {
+              title: 'تنبيه: تحديث جديد قادم لتطبيق متجر يمن',
+              body: 'غدًا بعد نشر النسخة الجديدة، اضغط على هذا الإشعار لتنزيل أحدث ملف APK مباشرة. رابط التنزيل: ' + apkUrl,
+            },
+            data: {
+              type: 'app_update',
+              route: '/notifications',
+              version: '1.0.3',
+              build: '4',
+              apkUrl,
+              releaseUrl,
+            },
+            android: {
+              priority: 'high',
+              notification: {
+                channelId: 'matjar_default_channel',
+                tag: 'matjar-app-update-announcement-20261202',
+              },
+            },
+          };
+          const id = await getMessaging(app).send(message);
+          console.log('SUCCESS: advance notification sent to FCM topic all_users.');
+          console.log('Firebase message ID: ' + id);
+          console.log('APK target: ' + apkUrl);
+          console.log('Notice: users should tap after the new release is published tomorrow.');
+          await app.delete();
+          NODE
