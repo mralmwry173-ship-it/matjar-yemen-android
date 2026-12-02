@@ -102,6 +102,14 @@ async function main() {
     check(!html.includes(oldVersion), 'The old app version is still present on the official website page.');
   }
 
+  // Point the visible release-details link at this exact published release.
+  const previousReleaseLink = 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/v' + String(previousManifest?.latestVersion || '');
+  const currentReleaseLink = 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/' + tag;
+  if (previousManifest?.latestVersion) {
+    check(html.includes(previousReleaseLink), 'Could not find the previous release-details link on the official website.');
+    html = html.split(previousReleaseLink).join(currentReleaseLink);
+  }
+
   // Update the displayed APK size from the exact asset downloaded for this release.
   const releaseApkPath = join(process.cwd(), 'release-apk', 'app-release.apk');
   const releaseApkInfo = await stat(releaseApkPath);
@@ -133,7 +141,7 @@ async function main() {
   await writeFile(join(publicDir, '_headers'), '/app-update.json\n  Cache-Control: no-store, no-cache, must-revalidate, max-age=0\n  Pragma: no-cache\n', 'utf8');
 
   console.log('Deploying to the official Matjar Yemen website...');
-  await run('npx', ['--yes', 'netlify-cli', 'deploy', '--prod', '--dir', publicDir, '--site', SITE_ID, '--message', 'Matjar Yemen release ' + version + '+' + build]);
+  await run('npx', ['--no-install', 'netlify-cli', 'deploy', '--prod', '--dir', publicDir, '--site', SITE_ID, '--message', 'Matjar Yemen release ' + version + '+' + build]);
 
   const verifyResponse = await fetch(BASE_URL + '/app-update.json?verify=' + Date.now(), {
     headers: { 'cache-control': 'no-cache' },
