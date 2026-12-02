@@ -137,11 +137,14 @@ jobs:
           check(Number.isSafeInteger(build) && build > 0, 'Invalid APK build number.');
           check(tag === 'v' + version, 'Release tag does not match the APK version.');
 
-          const oldManifest = JSON.parse(await readFile(join(sourceDir, 'app-update.json'), 'utf8'));
-          check(oldManifest.appId === 'com.yemenstore.matjar_yemen', 'Website source manifest has the wrong app ID.');
-          const versionOrder = compareVersion(version, oldManifest.latestVersion);
+          const sourceManifest = JSON.parse(await readFile(join(sourceDir, 'app-update.json'), 'utf8'));
+          const currentManifest = JSON.parse(await readFile('app-update.json', 'utf8'));
+          check(sourceManifest.appId === 'com.yemenstore.matjar_yemen' &&
+            currentManifest.appId === 'com.yemenstore.matjar_yemen',
+            'A website or repository manifest has the wrong app ID.');
+          const versionOrder = compareVersion(version, currentManifest.latestVersion);
           check(versionOrder >= 0, 'Refusing to publish an older app version.');
-          check(versionOrder > 0 || build >= Number(oldManifest.latestBuildNumber || 0),
+          check(versionOrder > 0 || build >= Number(currentManifest.latestBuildNumber || 0),
             'Refusing to publish an older build number.');
 
           const requiredFiles = [
@@ -177,7 +180,7 @@ jobs:
             check(html.includes(marker), 'Website source is incomplete; missing marker: ' + marker);
           }
 
-          const previousVersion = String(oldManifest.latestVersion || '').trim();
+          const previousVersion = String(sourceManifest.latestVersion || '').trim();
           if (previousVersion && previousVersion !== version) {
             const count = html.split(previousVersion).length - 1;
             check(count > 0, 'Could not find the previous app version in the original website page.');
