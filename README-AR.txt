@@ -1,4 +1,4 @@
-موقع تحميل تطبيق متجر اليمن
+موقع تحميل تطبيق متجر يمن
 ================================
 
 عنوان الموقع المتوقع:
@@ -8,7 +8,7 @@ https://mralmwry173-ship-it.github.io/matjar-yemen-android/
 https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest/download/app-release.apk
 
 صفحة الإصدار:
-https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/v1.0.0
+https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/v1.0.2
 
 محتويات الموقع:
 - index.html: صفحة التعريف والتحميل باللغة العربية.
@@ -17,11 +17,11 @@ https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/v1.0.0
 - sitemap.xml: خريطة الموقع لمساعدة محركات البحث.
  
 معلومات التطبيق:
-- الاسم: متجر اليمن
-- الإصدار: 1.0.0
+- الاسم: متجر يمن
+- الإصدار: 1.0.2
 - المنصة: Android
 - الحزمة: com.yemenstore.matjar_yemen
-- حجم ملف التثبيت: نحو 81 MB
+- حجم ملف التثبيت: 77.74 MB
 
 ملاحظة:
 نشر الصفحة على GitHub Pages لا يعني أن Google سيعرضها فورًا في نتائج البحث.
