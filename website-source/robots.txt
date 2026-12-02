@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://matjar-yemen.web.app/sitemap.xml
+Sitemap: https://matjar-yemen.web.app/sitemap.txt
