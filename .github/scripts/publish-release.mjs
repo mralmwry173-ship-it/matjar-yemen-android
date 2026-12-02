@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -71,10 +71,11 @@ async function main() {
     headers: { 'cache-control': 'no-cache' },
     signal: AbortSignal.timeout(20000),
   });
+  let previousManifest = null;
   if (previousResponse.ok) {
-    const previous = await previousResponse.json();
-    check(compareVersion(version, previous.latestVersion) >= 0, 'This release is older than the published app version.');
-    check(build > Number(previous.latestBuildNumber), 'APK versionCode must be greater than the previously published build.');
+    previousManifest = await previousResponse.json();
+    check(compareVersion(version, previousManifest.latestVersion) >= 0, 'This release is older than the published app version.');
+    check(build > Number(previousManifest.latestBuildNumber), 'APK versionCode must be greater than the previously published build.');
   } else {
     check(previousResponse.status === 404, 'Could not read current app-update.json: HTTP ' + previousResponse.status);
   }
@@ -89,8 +90,28 @@ async function main() {
     signal: AbortSignal.timeout(30000),
   });
   check(homeResponse.ok, 'Official Matjar Yemen website is not available.');
-  const html = await homeResponse.text();
+  let html = await homeResponse.text();
   for (const marker of PAGE_MARKERS) check(html.includes(marker), 'Website safety check failed; missing: ' + marker);
+
+  // Keep the official landing page visibly synchronized with the APK being published.
+  if (previousManifest?.latestVersion && previousManifest.latestVersion !== version) {
+    const oldVersion = String(previousManifest.latestVersion);
+    const occurrences = html.split(oldVersion).length - 1;
+    check(occurrences > 0, 'Could not find the previous version on the official website page.');
+    html = html.split(oldVersion).join(version);
+    check(!html.includes(oldVersion), 'The old app version is still present on the official website page.');
+  }
+
+  // Update the displayed APK size from the exact asset downloaded for this release.
+  const releaseApkPath = join(process.cwd(), 'release-apk', 'app-release.apk');
+  const releaseApkInfo = await stat(releaseApkPath);
+  const releaseSizeMb = (releaseApkInfo.size / (1024 * 1024)).toFixed(2);
+  const sizePattern = /الحجم\s*(?:نحو\s*)?[\d.]+\s*MB/g;
+  const sizeMatches = html.match(sizePattern) || [];
+  if (sizeMatches.length > 0) {
+    html = html.replace(sizePattern, 'الحجم نحو ' + releaseSizeMb + ' MB');
+  }
+
   await writeFile(join(publicDir, 'index.html'), html, 'utf8');
 
   for (const name of REQUIRED_ASSETS) await downloadFile(publicDir, name, false);
