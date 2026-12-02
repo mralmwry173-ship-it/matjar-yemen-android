@@ -38,12 +38,9 @@ async function main() {
   const apkUrl =
     'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest/download/app-release.apk';
 
-  // The app update notification is configured to open the official Firebase website
-  // in builds that support the websiteUrl tap handler. The URL is also visible
-  // in the body for older installed builds that cannot be changed remotely.
-  const websiteUrl = 'https://matjar-yemen.web.app/';
+  // Update taps on supported app builds open the trusted latest APK URL directly.
   const notificationBody =
-    'الإصدار ' + version + ' متوفر. اضغط لفتح موقع متجر يمن وتحميل التطبيق: ' + websiteUrl;
+    'الإصدار ' + version + ' متوفر الآن. اضغط على الإشعار لبدء تنزيل ملف APK مباشرة، ثم افتح الملف واضغط «تثبيت».';
 
   const messageId = await getMessaging(app).send({
     topic: 'all_users',
@@ -54,7 +51,6 @@ async function main() {
     data: {
       type: 'app_update',
       route: '/notifications',
-      websiteUrl,
       version,
       build: String(build),
       apkUrl,
@@ -71,7 +67,6 @@ async function main() {
 
   console.log('SUCCESS: FCM notification sent to topic all_users.');
   console.log('Version: ' + version + '+' + build);
-  console.log('Website: ' + websiteUrl);
   console.log('APK: ' + apkUrl);
   console.log('Release: ' + releaseUrl);
   console.log('Firebase message ID: ' + messageId);
@@ -83,7 +78,6 @@ async function main() {
         '- Version: ' + version + '+' + build + '\n' +
         '- Target: FCM topic `all_users`\n' +
         '- Result: **Sent successfully**\n' +
-        '- Website: ' + websiteUrl + '\n' +
         '- APK: ' + apkUrl + '\n' +
         '- Release: ' + releaseUrl + '\n',
       'utf8',
