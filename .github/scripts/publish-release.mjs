@@ -102,13 +102,9 @@ async function main() {
     check(!html.includes(oldVersion), 'The old app version is still present on the official website page.');
   }
 
-  // Point the visible release-details link at this exact published release.
-  const previousReleaseLink = 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/v' + String(previousManifest?.latestVersion || '');
+  // The previous version replacement above also updates the release-details URL.
   const currentReleaseLink = 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/' + tag;
-  if (previousManifest?.latestVersion) {
-    check(html.includes(previousReleaseLink), 'Could not find the previous release-details link on the official website.');
-    html = html.split(previousReleaseLink).join(currentReleaseLink);
-  }
+  check(html.includes(currentReleaseLink), 'Could not verify the current release-details link on the official website.');
 
   // Update the displayed APK size from the exact asset downloaded for this release.
   const releaseApkPath = join(process.cwd(), 'release-apk', 'app-release.apk');
