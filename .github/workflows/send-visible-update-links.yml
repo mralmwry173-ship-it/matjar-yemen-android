@@ -1,0 +1,44 @@
+name: Send Matjar Yemen update links visibly
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type SEND_TO_ALL_USERS to send the correction to every all_users subscriber
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  send-visible-links:
+    if: ${{ inputs.confirm == 'SEND_TO_ALL_USERS' }}
+    name: Send visible APK and website links to all users
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Verify explicit confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRM" = "SEND_TO_ALL_USERS"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Firebase Admin
+        run: npm install --no-save --no-package-lock --no-audit --no-fund firebase-admin
+
+      - name: Send visible-links correction
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: node .github/scripts/send-visible-update-links.mjs
