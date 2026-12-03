@@ -109,7 +109,7 @@ async function main() {
   const build = Number(process.env.APK_BUILD);
   const tag = String(process.env.RELEASE_TAG || '').trim();
   const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  const sendFcm = String(process.env.SEND_FCM || 'false').toLowerCase() === 'true';
+  const sendFcm = String(process.env.SEND_FCM ?? 'true').toLowerCase() === 'true';
 
   check(/^\d+(\.\d+){1,3}$/.test(version), 'Invalid APK version.');
   check(Number.isSafeInteger(build) && build >= 1, 'Invalid APK build number.');
