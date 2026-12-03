@@ -1,0 +1,179 @@
+name: Finalize Matjar Yemen chunked APK release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Draft release tag to finalize
+        required: true
+        type: string
+      expected_sha256:
+        description: Expected SHA-256 of the assembled APK
+        required: true
+        type: string
+      chunk_count:
+        description: Number of uploaded APK parts
+        required: true
+        type: number
+      version:
+        description: APK version name
+        required: true
+        type: string
+      build:
+        description: APK version code
+        required: true
+        type: string
+      certificate_sha256:
+        description: Official signing certificate SHA-256
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: matjar-yemen-finalize-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  assemble-verify-publish:
+    name: Assemble APK, verify it, and publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
+      CHUNK_COUNT: ${{ inputs.chunk_count }}
+      EXPECTED_VERSION: ${{ inputs.version }}
+      EXPECTED_BUILD: ${{ inputs.build }}
+      EXPECTED_CERTIFICATE: ${{ inputs.certificate_sha256 }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Validate workflow inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" == "v$EXPECTED_VERSION" ]]
+          [[ "$EXPECTED_SHA256" =~ ^[A-Fa-f0-9]{64}$ ]]
+          [[ "$EXPECTED_CERTIFICATE" =~ ^[A-Fa-f0-9]{64}$ ]]
+          [[ "$CHUNK_COUNT" =~ ^[0-9]+$ ]]
+          [[ "$EXPECTED_BUILD" =~ ^[0-9]+$ ]]
+          test "$CHUNK_COUNT" -ge 1
+          echo "Inputs validated for $RELEASE_TAG ($EXPECTED_VERSION+$EXPECTED_BUILD)."
+
+      - name: Set up Android SDK tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android Build Tools
+        run: sdkmanager "build-tools;35.0.0"
+
+      - name: Download APK parts from the draft release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-parts release-apk
+          gh release download "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "app-release.apk.part*" \
+            --dir release-parts
+          for ((i=0; i<CHUNK_COUNT; i++)); do
+            part=$(printf '%03d' "$i")
+            file="release-parts/app-release.apk.part$part"
+            test -s "$file" || {
+              echo "Missing or empty APK part: $file" >&2
+              exit 1
+            }
+          done
+          : > release-apk/app-release.apk
+          for ((i=0; i<CHUNK_COUNT; i++)); do
+            part=$(printf '%03d' "$i")
+            cat "release-parts/app-release.apk.part$part" >> release-apk/app-release.apk
+          done
+          echo "Assembled $(stat -c '%s' release-apk/app-release.apk) bytes from $CHUNK_COUNT parts."
+
+      - name: Verify final APK hash, package, version, build, and signing certificate
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="release-apk/app-release.apk"
+          ACTUAL_SHA=$(sha256sum "$APK" | awk '{print toupper($1)}')
+          EXPECTED_SHA=$(printf '%s' "$EXPECTED_SHA256" | tr '[:lower:]' '[:upper:]')
+          test "$ACTUAL_SHA" = "$EXPECTED_SHA" || {
+            echo "APK SHA-256 mismatch: $ACTUAL_SHA" >&2
+            exit 1
+          }
+
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          BADGING=$("$AAPT" dump badging "$APK")
+          PACKAGE_LINE=$(printf '%s\n' "$BADGING" | sed -n '1p')
+          APP_ID=$(printf '%s\n' "$PACKAGE_LINE" | awk -F"name='" '{print $2}' | cut -d"'" -f1)
+          VERSION_CODE=$(printf '%s\n' "$PACKAGE_LINE" | awk -F"versionCode='" '{print $2}' | cut -d"'" -f1)
+          VERSION_NAME=$(printf '%s\n' "$PACKAGE_LINE" | awk -F"versionName='" '{print $2}' | cut -d"'" -f1)
+
+          test "$APP_ID" = "com.yemenstore.matjar_yemen"
+          test "$VERSION_NAME" = "$EXPECTED_VERSION"
+          test "$VERSION_CODE" = "$EXPECTED_BUILD"
+
+          SIGNATURE=$("$APKSIGNER" verify --verbose --print-certs "$APK")
+          CERT=$(printf '%s\n' "$SIGNATURE" | sed -n 's/.*V2 Signer: certificate SHA-256 digest: //p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          EXPECTED_CERT=$(printf '%s' "$EXPECTED_CERTIFICATE" | tr '[:lower:]' '[:upper:]')
+          test "$CERT" = "$EXPECTED_CERT" || {
+            echo "Signing certificate mismatch: $CERT" >&2
+            exit 1
+          }
+
+          echo "sha256=$ACTUAL_SHA" >> "$GITHUB_OUTPUT"
+          echo "size=$(stat -c '%s' "$APK")" >> "$GITHUB_OUTPUT"
+          echo "SUCCESS: verified $APP_ID $VERSION_NAME+$VERSION_CODE, SHA-256, and official signing certificate."
+
+      - name: Check draft release and upload the assembled APK
+        id: upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          RELEASE_JSON=$(gh api "/repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")
+          RELEASE_ID=$(printf '%s' "$RELEASE_JSON" | jq -r '.id')
+          DRAFT=$(printf '%s' "$RELEASE_JSON" | jq -r '.draft')
+          test "$DRAFT" = "true" || {
+            echo "Target release is not a draft; refusing to modify a published release." >&2
+            exit 1
+          }
+
+          gh release upload "$RELEASE_TAG" "release-apk/app-release.apk" \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+          ASSET_DIGEST=$(gh api "/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" \
+            --jq '.[] | select(.name == "app-release.apk") | .digest')
+          EXPECTED_DIGEST="sha256:$EXPECTED_SHA256"
+          test "$(printf '%s' "$ASSET_DIGEST" | tr '[:upper:]' '[:lower:]')" = "$(printf '%s' "$EXPECTED_DIGEST" | tr '[:upper:]' '[:lower:]')" || {
+            echo "Uploaded release asset digest mismatch: $ASSET_DIGEST" >&2
+            exit 1
+          }
+          echo "release_id=$RELEASE_ID" >> "$GITHUB_OUTPUT"
+          echo "Verified final release asset digest: $ASSET_DIGEST"
+
+      - name: Publish v1.0.3 to trigger website deployment and update notification
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --method PATCH "/repos/$GITHUB_REPOSITORY/releases/${{ steps.upload.outputs.release_id }}" \
+            -F draft=false > /dev/null
+          echo "Published $RELEASE_TAG. The existing Firebase Hosting and all_users notification workflows will now run."
+
+      - name: Remove temporary APK part assets
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          RELEASE_ID="${{ steps.upload.outputs.release_id }}"
+          gh api "/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" \
+            --jq '.[] | select(.name | startswith("app-release.apk.part")) | .id' |
+          while read -r asset_id; do
+            [ -n "$asset_id" ] || continue
+            gh api --method DELETE "/repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" || true
+          done
+          echo "Temporary chunk assets cleanup attempted."
