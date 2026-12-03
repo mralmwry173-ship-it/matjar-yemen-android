@@ -24,13 +24,14 @@ async function main() {
   const websiteUrl = 'https://matjar-yemen.web.app/';
   const releaseUrl = 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/v1.0.3';
 
-  // Put both URLs in notification.body so they are visible in the notification itself.
+  // Both URLs are in notification.body, not only in FCM data.
   const body = [
     'تحديث متجر يمن 1.0.3 متوفر الآن.',
     'رابط تنزيل التطبيق مباشرة:',
     apkUrl,
     'الموقع الرسمي:',
     websiteUrl,
+    'وسّع الإشعار لعرض الرابطين كاملين.',
   ].join('\n');
 
   const messageId = await getMessaging(app).send({
