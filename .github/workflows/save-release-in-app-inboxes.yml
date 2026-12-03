@@ -1,0 +1,80 @@
+name: Save Matjar Yemen release in app inboxes
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published release tag to save in every active user's in-app inbox
+        required: true
+        default: v1.0.3
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  persist-update:
+    name: Save release notification without sending another phone push
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - name: Check out automation scripts
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Android SDK tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android build tools
+        run: sdkmanager "build-tools;35.0.0"
+
+      - name: Download and validate the published APK metadata
+        id: apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-apk
+          gh release download "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "app-release.apk" \
+            --dir release-apk
+          test -s release-apk/app-release.apk
+
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          BADGING=$("$AAPT" dump badging release-apk/app-release.apk)
+          PACKAGE_LINE=$(printf '%s\\n' "$BADGING" | sed -n '1p')
+          APP_ID=$(printf '%s\\n' "$PACKAGE_LINE" | awk -F"name='" '{print $2}' | cut -d"'" -f1)
+          VERSION_CODE=$(printf '%s\\n' "$PACKAGE_LINE" | awk -F"versionCode='" '{print $2}' | cut -d"'" -f1)
+          VERSION_NAME=$(printf '%s\\n' "$PACKAGE_LINE" | awk -F"versionName='" '{print $2}' | cut -d"'" -f1)
+
+          test "$APP_ID" = "com.yemenstore.matjar_yemen"
+          test "$RELEASE_TAG" = "v$VERSION_NAME"
+          [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]
+
+          echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "build=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "Validated $APP_ID $VERSION_NAME+$VERSION_CODE"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Firebase Admin
+        run: npm install --no-save --no-package-lock --no-audit --no-fund firebase-admin
+
+      - name: Save update to every active user's notification inbox
+        env:
+          APK_VERSION: ${{ steps.apk.outputs.version }}
+          APK_BUILD: ${{ steps.apk.outputs.build }}
+          RELEASE_TAG: ${{ env.RELEASE_TAG }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          SEND_FCM: "false"
+        run: node .github/scripts/send-release-notification.mjs
