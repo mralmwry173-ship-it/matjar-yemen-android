@@ -119,7 +119,7 @@ jobs:
           test "$VERSION_CODE" = "$EXPECTED_BUILD"
 
           SIGNATURE=$("$APKSIGNER" verify --verbose --print-certs "$APK")
-          CERT=$(printf '%s\n' "$SIGNATURE" | sed -n 's/.*V2 Signer: certificate SHA-256 digest: //p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          CERT=$(printf '%s\n' "$SIGNATURE" | awk -F'certificate SHA-256 digest: ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
           EXPECTED_CERT=$(printf '%s' "$EXPECTED_CERTIFICATE" | tr '[:lower:]' '[:upper:]')
           test "$CERT" = "$EXPECTED_CERT" || {
             echo "Signing certificate mismatch: $CERT" >&2
