@@ -388,7 +388,7 @@ if ($LASTEXITCODE -ne 0) { Stop-Matjar 'فشل dart format. النسخ الاح�
 
 Write-Host ''
 Write-Host '2/5 فحص ملفات Dart باستخدام الحزم المحلية فقط...' -ForegroundColor Cyan
-& flutter analyze --no-pub $Relative.Screen $Relative.Provider
+& dart analyze $Relative.Screen $Relative.Provider
 if ($LASTEXITCODE -ne 0) { Stop-Matjar 'فشل flutter analyze. لم أبدأ بناء APK. أرسل أخطاء التحليل.' }
 
 # 8) Deploy the Firestore indexes only. Use -SkipIndexesDeploy if already deployed.
