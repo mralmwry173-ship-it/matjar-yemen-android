@@ -133,7 +133,7 @@ async function main() {
   const db = getFirestore(app);
 
   const releaseUrl = 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/' + encodeURIComponent(tag);
-  const apkUrl = 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest/download/app-release.apk';
+  const apkUrl = 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/download/' + encodeURIComponent(tag) + '/app-release.apk';
   const websiteUrl = 'https://matjar-yemen.web.app/';
   const notes = String(process.env.RELEASE_NOTES || '').trim().slice(0, 1200) ||
     'تحديثات وتحسينات تطبيق متجر يمن.';
