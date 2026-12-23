@@ -15,6 +15,8 @@
   <meta property="og:url" content="https://matjar-yemen.web.app/">
   <meta property="og:title" content="متجر يمن | تسوّق أقرب، وتجربة أذكى">
   <meta property="og:description" content="اكتشف المتاجر والمنتجات، أرسل طلباتك وتابعها من تطبيق متجر يمن.">
+  <meta property="og:image" content="https://matjar-yemen.web.app/store-logo-header.webp">
+  <meta name="twitter:image" content="https://matjar-yemen.web.app/store-logo-header.webp">
   <meta name="twitter:card" content="summary">
   <link rel="canonical" href="https://matjar-yemen.web.app/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -85,12 +87,10 @@
       display: inline-flex; align-items: center; gap: 11px;
       color: white; text-decoration: none; flex-shrink: 0;
     }
-    .brand-symbol {
-      display: grid; place-items: center; width: 48px; height: 48px;
-      border-radius: 16px; color: #102a21; font-size: 1.55rem;
-      font-weight: 1000; background: linear-gradient(145deg,var(--gold-light),var(--gold));
-      box-shadow: 0 8px 24px rgba(215,179,106,.18);
-      border: 1px solid rgba(255,255,255,.45);
+    .brand-logo {
+      display: block; width: 78px; height: 54px; flex: 0 0 auto;
+      object-fit: contain; border-radius: 12px;
+      filter: drop-shadow(0 5px 12px rgba(0,0,0,.18));
     }
     .brand-name { display: block; font-size: 1.15rem; font-weight: 950; line-height: 1.3; }
     .brand-caption { display: block; color: #a9c6b8; font-size: .7rem; letter-spacing: .02em; }
@@ -193,9 +193,8 @@
     }
     .phone-brand { display: flex; align-items: center; gap: 8px; font-weight: 950; }
     .phone-mark {
-      width: 34px; height: 34px; display: grid; place-items: center;
-      border-radius: 11px; background: linear-gradient(145deg,var(--gold-light),var(--gold));
-      color: var(--forest); font-weight: 1000;
+      display: block; width: 34px; height: 34px; flex: 0 0 34px;
+      object-fit: cover; border-radius: 11px;
     }
     .live-pill {
       color: #137252; background: #e0f4e9; border: 1px solid #c4e8d4;
@@ -448,7 +447,7 @@
     @media (max-width: 520px) {
       .topline .wrap { justify-content: center; text-align: center; padding-block: 5px; }
       .brand-name { font-size: 1.02rem; }
-      .brand-symbol { width: 43px; height: 43px; }
+      .brand-logo { width: 72px; height: 49px; }
       h1 { font-size: clamp(2.2rem,11vw,3.2rem); }
       .hero-copy { font-size: .97rem; }
       .actions { flex-direction: column; align-items: stretch; }
@@ -507,7 +506,7 @@
   <header class="site-header">
     <div class="wrap nav">
       <a class="brand" href="#home" aria-label="متجر يمن - الصفحة الرئيسية">
-        <span class="brand-symbol" aria-hidden="true">م</span>
+        <img class="brand-logo" src="/store-logo-header.webp" alt="" width="200" height="136" fetchpriority="high" decoding="async" aria-hidden="true">
         <span><span class="brand-name">متجر يمن</span><span class="brand-caption">تسوّق أقرب، وتجربة أذكى</span></span>
       </a>
       <button class="menu-toggle" id="menu-toggle" type="button" aria-label="فتح القائمة" aria-expanded="false" aria-controls="site-navigation">☰</button>
@@ -550,7 +549,7 @@
           <div class="phone">
             <div class="phone-screen">
               <div class="phone-top">
-                <div class="phone-brand"><span class="phone-mark">م</span> متجر يمن</div>
+                <div class="phone-brand"><img class="phone-mark" src="/store-logo-header.webp" alt="" width="34" height="34" loading="lazy" decoding="async" aria-hidden="true"> متجر يمن</div>
                 <span class="live-pill">تسوّق الآن</span>
               </div>
               <div class="phone-greeting">أهلًا بك 👋</div>
