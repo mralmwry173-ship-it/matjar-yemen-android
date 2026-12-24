@@ -1,8 +1,9 @@
 # متجر يمن | تطبيق Android
 
 <p align="center">
-  <strong>احتياجاتك ومتاجرك في مكان واحد</strong><br>
-  اكتشف المنتجات والمتاجر، أرسل طلباتك، وتابع تفاصيلها من هاتفك.
+  <strong>الموقع الرسمي لتطبيق متجر يمن</strong><br>
+  <a href="https://matjar-yemen.web.app/">https://matjar-yemen.web.app/</a><br>
+  احتياجاتك ومتاجرك في مكان واحد — اكتشف المنتجات والمتاجر، أرسل طلباتك، وتابع تفاصيلها من هاتفك.
 </p>
 
 <p align="center">
@@ -47,7 +48,7 @@
 
 - [تحميل APK مباشرة](https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest/download/app-release.apk)
 - [صفحة جميع الإصدارات](https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases)
-- [موقع متجر يمن الرسمي](https://matjar-yemen-official-mralmwry173.netlify.app/)
+- [موقع متجر يمن الرسمي](https://matjar-yemen.web.app/)
 
 ---
 
