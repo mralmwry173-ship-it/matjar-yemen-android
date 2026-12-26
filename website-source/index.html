@@ -470,6 +470,19 @@
       .footer-row { justify-content: center; text-align: center; }
       .footer-links { justify-content: center; }
     }
+    .device-detection {
+      display: flex; flex-direction: column; gap: 5px;
+      margin-top: 14px; padding: 15px 18px; border-radius: 16px;
+      border: 1px solid #d9e7de; background: #fff;
+      color: #214638; box-shadow: 0 8px 24px rgba(8,44,31,.06);
+    }
+    .device-detection strong { color: #0e583d; font-size: .96rem; }
+    .device-detection p { margin: 0; color: #536e61; font-size: .88rem; line-height: 1.7; }
+    .device-detection .device-label {
+      display: inline-flex; align-self: flex-start; padding: 4px 10px;
+      border-radius: 30px; background: #eaf4ed; color: #14583e;
+      font-size: .76rem; font-weight: 900;
+    }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -678,8 +691,13 @@
             <a class="btn btn-glass" data-release-link href="https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/tag/v1.0.4" target="_blank" rel="noopener noreferrer">تفاصيل الإصدار ↗</a>
           </div>
         </div>
+        <div class="device-detection" id="device-detection" data-device="unknown" role="status" aria-live="polite">
+          <span class="device-label" id="device-label">جارٍ التعرّف على جهازك</span>
+          <strong id="device-title">سنختار رابط التنزيل الملائم</strong>
+          <p id="device-message">يتم التحقق من نوع الجهاز وإصدار التطبيق المتاح قبل فتح رابط التنزيل.</p>
+        </div>
         <div class="install-note">
-          <strong>تنبيه أمان:</strong> نزّل ملف التثبيت من هذا الموقع أو من صفحة الإصدارات الرسمية على GitHub فقط.
+          <strong>تنبيه أمان:</strong> <span id="download-safety-note">نزّل ملف التثبيت من هذا الموقع أو من صفحة الإصدارات الرسمية على GitHub فقط.</span>
         </div>
       </div>
     </section>
@@ -763,6 +781,10 @@
     (function () {
       const menuButton = document.getElementById('menu-toggle');
       const navigation = document.getElementById('site-navigation');
+      const FALLBACK_APK = 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest/download/app-release.apk';
+      const FALLBACK_RELEASE = 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest';
+      const defaultManifest = { apkUrl: FALLBACK_APK, releaseUrl: FALLBACK_RELEASE };
+      const deviceCard = document.getElementById('device-detection');
 
       if (menuButton && navigation) {
         menuButton.addEventListener('click', function () {
@@ -783,34 +805,117 @@
 
       const setText = function (id, value) {
         const element = document.getElementById(id);
-        if (element && value !== undefined && value !== null) {
-          element.textContent = String(value);
-        }
+        if (element && value !== undefined && value !== null) element.textContent = String(value);
       };
 
+      function updateApkLinks(url, label, isIos) {
+        document.querySelectorAll('[data-apk-link]').forEach(function (link) {
+          link.href = isIos ? '#features' : (url || FALLBACK_APK);
+          link.textContent = label;
+          if (isIos) {
+            link.setAttribute('aria-label', 'استخدم منصة متجر يمن عبر الموقع، لا توجد نسخة iOS أصلية منشورة حاليًا');
+          } else {
+            link.removeAttribute('aria-label');
+          }
+        });
+      }
+
+      async function detectAndroidAbi() {
+        const ua = navigator.userAgent || '';
+        try {
+          if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+            const hints = await navigator.userAgentData.getHighEntropyValues(['architecture', 'bitness']);
+            const architecture = String(hints.architecture || '').toLowerCase();
+            const bitness = String(hints.bitness || '');
+            if (architecture.indexOf('arm') >= 0 && bitness === '64') return 'arm64-v8a';
+            if (architecture.indexOf('arm') >= 0 && bitness === '32') return 'armeabi-v7a';
+            if (architecture.indexOf('x86') >= 0 && bitness === '64') return 'x86_64';
+          }
+        } catch (error) {
+          /* Browser architecture hints are optional; use the universal APK as fallback. */
+        }
+        if (/arm64|aarch64/i.test(ua)) return 'arm64-v8a';
+        if (/armeabi|armv7|v7l/i.test(ua)) return 'armeabi-v7a';
+        if (/x86_64|amd64/i.test(ua)) return 'x86_64';
+        return null;
+      }
+
+      async function configureDevice(manifest) {
+        const ua = navigator.userAgent || '';
+        const platform = String(
+          (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || ''
+        );
+        const isAndroid = /Android/i.test(ua) || /^Android$/i.test(platform);
+        const isIos = /iPhone|iPad|iPod/i.test(ua) ||
+          (platform === 'MacIntel' && Number(navigator.maxTouchPoints || 0) > 1);
+        const isMobile = /Mobile|Tablet/i.test(ua) || isAndroid || isIos;
+        const links = manifest || defaultManifest;
+
+        if (deviceCard) deviceCard.dataset.device = isAndroid ? 'android' : (isIos ? 'ios' : (isMobile ? 'mobile' : 'desktop'));
+
+        if (isAndroid) {
+          const abi = await detectAndroidAbi();
+          const variants = links.apkVariants && typeof links.apkVariants === 'object' ? links.apkVariants : {};
+          const variantUrl = abi && typeof variants[abi] === 'string' ? variants[abi] : '';
+          const universalUrl = typeof variants.universal === 'string' ? variants.universal : (links.apkUrl || FALLBACK_APK);
+          const selectedUrl = variantUrl || universalUrl;
+          updateApkLinks(selectedUrl, abi && variantUrl ? 'تنزيل نسخة Android المناسبة (' + abi + ')' : 'تنزيل تطبيق Android', false);
+          setText('device-label', 'تم التعرّف على هاتف Android');
+          setText('device-title', variantUrl ? 'تم اختيار ملف التثبيت المطابق لمعمارية جهازك' : 'نسخة Android الشاملة جاهزة للتنزيل');
+          setText('device-message', variantUrl
+            ? 'اخترنا تلقائيًا ملف ' + abi + ' من إصدارات GitHub الرسمية. رقم الإصدار ورقم البناء ظاهران أعلاه.'
+            : 'لم يُنشر ملف منفصل لمعمارية جهازك؛ لذلك اخترنا ملف APK الشامل المتوافق مع أجهزة Android بدل تنزيل ملف غير مناسب.');
+          setText('download-safety-note', 'استخدم زر تنزيل Android. إذا منع هاتفك التثبيت، اسمح بالتثبيت من هذا المصدر بعد التأكد من أن الرابط يبدأ بـ github.com.');
+          return;
+        }
+
+        if (isIos) {
+          updateApkLinks('#features', 'استخدم الموقع عبر Safari', true);
+          setText('device-label', 'تم التعرّف على iPhone أو iPad');
+          setText('device-title', 'نسخة iOS الأصلية غير منشورة حاليًا');
+          setText('device-message', 'لن نبدأ تنزيل ملف Android على جهاز Apple. يمكنك متابعة استخدام موقع متجر يمن من المتصفح.');
+          setText('download-safety-note', 'ملف APK مخصص لأجهزة Android ولا يعمل على iPhone أو iPad. استخدم الموقع عبر Safari.');
+          return;
+        }
+
+        updateApkLinks(links.apkUrl || FALLBACK_APK, 'تنزيل APK لهاتف Android', false);
+        if (isMobile) {
+          setText('device-label', 'تم التعرّف على جهاز لوحي أو هاتف');
+          setText('device-title', 'التنزيل المتاح حاليًا هو إصدار Android');
+          setText('device-message', 'إذا كان جهازك يعمل بنظام Android فسيُفتح ملف APK المناسب. أما أجهزة Apple فتستخدم الموقع عبر المتصفح.');
+          setText('download-safety-note', 'ملف APK يعمل على Android فقط. لا تحاول تثبيته على نظام آخر.');
+        } else {
+          setText('device-label', 'تم التعرّف على حاسوب');
+          setText('device-title', 'يمكنك تجهيز التنزيل لهاتف Android');
+          setText('device-message', 'هذا الملف مخصص لهواتف Android. افتح الموقع من هاتف Android للحصول على النسخة المطابقة تلقائيًا، أو نزّل الملف وانقله إلى هاتفك.');
+          setText('download-safety-note', 'ملف APK مخصص لأجهزة Android. استخدم رابط الإصدار الرسمي فقط.');
+        }
+      }
+
+      const applyManifest = function (manifest) {
+        if (!manifest || manifest.appId !== 'com.yemenstore.matjar_yemen') return;
+        const version = String(manifest.latestVersion || '1.0.4');
+        const build = String(manifest.latestBuildNumber || '5');
+        setText('top-version', version);
+        setText('release-version', version);
+        setText('release-build', build);
+        if (manifest.releaseNotes) setText('release-notes', manifest.releaseNotes);
+        document.querySelectorAll('[data-release-link]').forEach(function (link) {
+          if (manifest.releaseUrl) link.href = manifest.releaseUrl;
+        });
+        configureDevice(manifest);
+      };
+
+      configureDevice(defaultManifest);
       fetch('/app-update.json?site=' + Date.now(), { cache: 'no-store' })
         .then(function (response) {
           if (!response.ok) throw new Error('Update manifest unavailable');
           return response.json();
         })
-        .then(function (manifest) {
-          if (manifest.appId !== 'com.yemenstore.matjar_yemen') return;
-          const version = String(manifest.latestVersion || '1.0.4');
-          const build = String(manifest.latestBuildNumber || '5');
-          setText('top-version', version);
-          setText('release-version', version);
-          setText('release-build', build);
-          if (manifest.releaseNotes) setText('release-notes', manifest.releaseNotes);
-
-          document.querySelectorAll('[data-apk-link]').forEach(function (link) {
-            if (manifest.apkUrl) link.href = manifest.apkUrl;
-          });
-          document.querySelectorAll('[data-release-link]').forEach(function (link) {
-            if (manifest.releaseUrl) link.href = manifest.releaseUrl;
-          });
-        })
+        .then(applyManifest)
         .catch(function () {
-          /* Keep the verified fallback version and direct release links visible. */
+          /* Keep the verified fallback version and device-aware download behavior visible. */
+          configureDevice(defaultManifest);
         });
     }());
   </script>
