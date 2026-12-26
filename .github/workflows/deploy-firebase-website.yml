@@ -238,6 +238,33 @@ jobs:
             releaseUrl,
             releaseNotes: notes,
           };
+          const releaseResponse = await fetch(
+            'https://api.github.com/repos/' + process.env.GITHUB_REPOSITORY +
+              '/releases/tags/' + encodeURIComponent(tag),
+            { headers: {
+              'Authorization': 'Bearer ' + process.env.GH_TOKEN,
+              'Accept': 'application/vnd.github+json',
+              'X-GitHub-Api-Version': '2022-11-28'
+            } }
+          );
+          check(releaseResponse.ok, 'Cannot read GitHub release assets for Android device selection.');
+          const releaseInfo = await releaseResponse.json();
+          const abiAssets = [
+            ['arm64-v8a', 'app-arm64-v8a.apk'],
+            ['armeabi-v7a', 'app-armeabi-v7a.apk'],
+            ['x86_64', 'app-x86_64.apk'],
+          ];
+          const apkVariants = {};
+          for (const [abi, assetName] of abiAssets) {
+            const asset = (releaseInfo.assets || []).find(item =>
+              item.name === assetName && item.state === 'uploaded' && Number(item.size) > 0
+            );
+            if (asset) {
+              apkVariants[abi] = 'https://github.com/' + process.env.GITHUB_REPOSITORY +
+                '/releases/download/' + encodeURIComponent(tag) + '/' + assetName;
+            }
+          }
+          if (Object.keys(apkVariants).length > 0) manifest.apkVariants = apkVariants;
           await writeFile(join(publicDir, 'app-update.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 
           const today = new Date().toISOString().slice(0, 10);
