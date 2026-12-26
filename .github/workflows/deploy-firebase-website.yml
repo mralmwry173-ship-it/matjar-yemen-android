@@ -325,8 +325,18 @@ jobs:
           node -e "const fs=require('fs'); const s=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); if(s.project_id!=='matjar-yemen') throw new Error('Service account project_id must be matjar-yemen'); if(!s.client_email || !s.private_key) throw new Error('Service account JSON is incomplete');" "$SA_FILE"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$SA_FILE" >> "$GITHUB_ENV"
 
-      - name: Install Firebase CLI
-        run: npm install --global firebase-tools@15.34.2
+      - name: Install Firebase CLI standalone binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          FIREBASE_BIN_DIR="$RUNNER_TEMP/firebase-cli"
+          mkdir -p "$FIREBASE_BIN_DIR"
+          curl --fail --location --silent --show-error --retry 4 --retry-delay 2 \
+            https://firebase.tools/bin/linux/latest \
+            --output "$FIREBASE_BIN_DIR/firebase"
+          chmod 0755 "$FIREBASE_BIN_DIR/firebase"
+          "$FIREBASE_BIN_DIR/firebase" --version
+          echo "$FIREBASE_BIN_DIR" >> "$GITHUB_PATH"
 
       - name: Deploy only Firebase Hosting
         working-directory: firebase-site
