@@ -167,7 +167,8 @@ jobs:
           const requiredFiles = [
             'index.html', 'favicon.svg', 'store-logo-header.webp',
             'robots.txt', 'sitemap.xml', 'sitemap.txt', 'README-AR.txt',
-            'manifest.webmanifest', 'service-worker.js', 'offline.html'
+            'manifest.webmanifest', 'service-worker.js', 'offline.html',
+            '21830f4ff8a45d666a35ff51c8ce132a5f25a2b986ce689765fbeade12c0aa21.txt'
           ];
           await mkdir(publicDir, { recursive: true });
           for (const file of requiredFiles) {
@@ -382,4 +383,35 @@ jobs:
           console.log('SUCCESS: verified version ' + manifest.latestVersion + '+' + manifest.latestBuildNumber);
           console.log('SUCCESS: official store logo image is deployed and served as WebP.');
           console.log('SUCCESS: original developer and support sections are present.');
+          NODE
+
+      - name: Notify IndexNow search engines about the official homepage
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          const base = 'https://matjar-yemen.web.app';
+          const key = '21830f4ff8a45d666a35ff51c8ce132a5f25a2b986ce689765fbeade12c0aa21';
+          const keyLocation = base + '/' + key + '.txt';
+          const keyResponse = await fetch(keyLocation, { cache: 'no-store' });
+          if (!keyResponse.ok) throw new Error('IndexNow key file is not reachable: HTTP ' + keyResponse.status);
+          const hostedKey = (await keyResponse.text()).trim();
+          if (hostedKey !== key) throw new Error('Hosted IndexNow key does not match the configured key.');
+
+          const response = await fetch('https://api.indexnow.org/indexnow', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+            body: JSON.stringify({
+              host: 'matjar-yemen.web.app',
+              key,
+              keyLocation,
+              urlList: [base + '/']
+            })
+          });
+          if (response.status !== 200) {
+            const detail = await response.text().catch(() => '');
+            throw new Error('IndexNow submission failed: HTTP ' + response.status + ' ' + detail.slice(0, 500));
+          }
+          console.log('SUCCESS: submitted ' + base + '/ to IndexNow participating search engines.');
           NODE
