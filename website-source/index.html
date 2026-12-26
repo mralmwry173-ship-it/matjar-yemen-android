@@ -493,6 +493,7 @@
       border: 1px solid #d9e7de; background: #fff;
       color: #214638; box-shadow: 0 8px 24px rgba(8,44,31,.06);
     }
+    .ios-install-guide { scroll-margin-top: 105px; }
     .ios-install-guide h3 { margin: 0 0 8px; color: #0e583d; font-size: 1rem; }
     .ios-install-guide p { margin: 0 0 10px; color: #536e61; font-size: .88rem; }
     .ios-install-guide ol { margin: 8px 0 0; padding-inline-start: 23px; color: #536e61; font-size: .88rem; }
@@ -899,7 +900,14 @@
 
         if (isIos) {
           const iosGuide = document.getElementById('ios-install-guide');
-          if (iosGuide) iosGuide.hidden = false;
+          if (iosGuide) {
+            iosGuide.hidden = false;
+            if (window.location.hash === '#ios-install-guide') {
+              window.setTimeout(function () {
+                iosGuide.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 0);
+            }
+          }
           updateApkLinks('#ios-install-guide', 'طريقة إضافة متجر يمن إلى الشاشة الرئيسية', true);
           setText('device-label', 'تم التعرّف على iPhone أو iPad');
           setText('device-title', 'يمكن إضافة موقع متجر يمن إلى الشاشة الرئيسية');
