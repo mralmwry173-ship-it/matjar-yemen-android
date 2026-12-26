@@ -162,6 +162,32 @@ jobs:
             releaseUrl: 'https://github.com/mralmwry173-ship-it/matjar-yemen-android/releases/latest',
             releaseNotes: notes
           };
+          const releaseResponse = await fetch(
+            'https://api.github.com/repos/' + ownerRepo + '/releases/tags/' + encodeURIComponent(tag),
+            { headers: {
+              'Authorization': 'Bearer ' + token,
+              'Accept': 'application/vnd.github+json',
+              'X-GitHub-Api-Version': '2022-11-28'
+            } }
+          );
+          if (!releaseResponse.ok) throw new Error('Cannot read GitHub release assets: HTTP ' + releaseResponse.status);
+          const releaseInfo = await releaseResponse.json();
+          const abiAssets = [
+            ['arm64-v8a', 'app-arm64-v8a.apk'],
+            ['armeabi-v7a', 'app-armeabi-v7a.apk'],
+            ['x86_64', 'app-x86_64.apk'],
+          ];
+          const apkVariants = {};
+          for (const [abi, assetName] of abiAssets) {
+            const asset = (releaseInfo.assets || []).find(item =>
+              item.name === assetName && item.state === 'uploaded' && Number(item.size) > 0
+            );
+            if (asset) {
+              apkVariants[abi] = 'https://github.com/' + ownerRepo +
+                '/releases/download/' + encodeURIComponent(tag) + '/' + assetName;
+            }
+          }
+          if (Object.keys(apkVariants).length > 0) manifest.apkVariants = apkVariants;
           const body = {
             message: 'chore: publish app update manifest ' + version + '+' + build,
             content: Buffer.from(JSON.stringify(manifest, null, 2) + '\n').toString('base64'),
