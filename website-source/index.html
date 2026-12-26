@@ -20,6 +20,11 @@
   <meta name="twitter:card" content="summary">
   <link rel="canonical" href="https://matjar-yemen.web.app/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="متجر يمن">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>متجر يمن | تسوّق أقرب، وتجربة أذكى</title>
   <style>
     :root {
@@ -483,6 +488,17 @@
       border-radius: 30px; background: #eaf4ed; color: #14583e;
       font-size: .76rem; font-weight: 900;
     }
+    .ios-install-guide {
+      margin-top: 14px; padding: 20px 22px; border-radius: 18px;
+      border: 1px solid #d9e7de; background: #fff;
+      color: #214638; box-shadow: 0 8px 24px rgba(8,44,31,.06);
+    }
+    .ios-install-guide h3 { margin: 0 0 8px; color: #0e583d; font-size: 1rem; }
+    .ios-install-guide p { margin: 0 0 10px; color: #536e61; font-size: .88rem; }
+    .ios-install-guide ol { margin: 8px 0 0; padding-inline-start: 23px; color: #536e61; font-size: .88rem; }
+    .ios-install-guide li { margin: 5px 0; }
+    .ios-install-guide strong { color: #174d38; }
+    .ios-install-guide[hidden] { display: none !important; }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -696,6 +712,18 @@
           <strong id="device-title">سنختار رابط التنزيل الملائم</strong>
           <p id="device-message">يتم التحقق من نوع الجهاز وإصدار التطبيق المتاح قبل فتح رابط التنزيل.</p>
         </div>
+        <section class="ios-install-guide" id="ios-install-guide" hidden aria-labelledby="ios-install-title">
+          <h3 id="ios-install-title">إضافة متجر يمن إلى الشاشة الرئيسية على iPhone</h3>
+          <p>هذه نسخة ويب من الموقع الرسمي، وليست تطبيق iOS أصليًا من App Store. لإضافتها إلى الشاشة الرئيسية:</p>
+          <ol>
+            <li>افتح هذه الصفحة في متصفح <strong>Safari</strong> على iPhone أو iPad.</li>
+            <li>اضغط زر <strong>مشاركة</strong> في Safari.</li>
+            <li>اختر <strong>إضافة إلى الشاشة الرئيسية</strong>.</li>
+            <li>فعّل <strong>فتح كتطبيق ويب</strong> إذا ظهر الخيار.</li>
+            <li>اضغط <strong>إضافة</strong>. سيظهر رمز متجر يمن على الشاشة الرئيسية.</li>
+          </ol>
+          <p>يلزم اتصال بالإنترنت لاستخدام الموقع وبياناته الحية. لا يعمل ملف APK على أجهزة iPhone.</p>
+        </section>
         <div class="install-note">
           <strong>تنبيه أمان:</strong> <span id="download-safety-note">نزّل ملف التثبيت من هذا الموقع أو من صفحة الإصدارات الرسمية على GitHub فقط.</span>
         </div>
@@ -870,11 +898,13 @@
         }
 
         if (isIos) {
-          updateApkLinks('#features', 'استخدم الموقع عبر Safari', true);
+          const iosGuide = document.getElementById('ios-install-guide');
+          if (iosGuide) iosGuide.hidden = false;
+          updateApkLinks('#ios-install-guide', 'طريقة إضافة متجر يمن إلى الشاشة الرئيسية', true);
           setText('device-label', 'تم التعرّف على iPhone أو iPad');
-          setText('device-title', 'نسخة iOS الأصلية غير منشورة حاليًا');
-          setText('device-message', 'لن نبدأ تنزيل ملف Android على جهاز Apple. يمكنك متابعة استخدام موقع متجر يمن من المتصفح.');
-          setText('download-safety-note', 'ملف APK مخصص لأجهزة Android ولا يعمل على iPhone أو iPad. استخدم الموقع عبر Safari.');
+          setText('device-title', 'يمكن إضافة موقع متجر يمن إلى الشاشة الرئيسية');
+          setText('device-message', 'افتح الموقع من Safari ثم اتبع خطوات إضافة الموقع كنسخة ويب على الشاشة الرئيسية. لن نحاول تنزيل ملف Android على جهاز Apple.');
+          setText('download-safety-note', 'هذه نسخة ويب من الموقع الرسمي وليست تطبيق iOS أصليًا. ملفات APK مخصصة لأجهزة Android فقط.');
           return;
         }
 
@@ -918,6 +948,15 @@
           configureDevice(defaultManifest);
         });
     }());
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/service-worker.js', { scope: '/' }).catch(function () {
+          /* The website remains usable when service workers are unavailable. */
+        });
+      });
+    }
   </script>
 </body>
 </html>
