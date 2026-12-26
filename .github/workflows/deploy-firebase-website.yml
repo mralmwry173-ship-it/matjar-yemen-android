@@ -166,7 +166,8 @@ jobs:
 
           const requiredFiles = [
             'index.html', 'favicon.svg', 'store-logo-header.webp',
-            'robots.txt', 'sitemap.xml', 'sitemap.txt', 'README-AR.txt'
+            'robots.txt', 'sitemap.xml', 'sitemap.txt', 'README-AR.txt',
+            'manifest.webmanifest', 'service-worker.js', 'offline.html'
           ];
           await mkdir(publicDir, { recursive: true });
           for (const file of requiredFiles) {
