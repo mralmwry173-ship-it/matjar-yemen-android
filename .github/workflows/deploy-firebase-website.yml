@@ -409,9 +409,10 @@ jobs:
               urlList: [base + '/']
             })
           });
-          if (response.status !== 200) {
+          if (response.status !== 200 && response.status !== 202) {
             const detail = await response.text().catch(() => '');
             throw new Error('IndexNow submission failed: HTTP ' + response.status + ' ' + detail.slice(0, 500));
           }
-          console.log('SUCCESS: submitted ' + base + '/ to IndexNow participating search engines.');
+          console.log('SUCCESS: IndexNow accepted the homepage submission (HTTP ' + response.status + '). ' +
+            base + '/');
           NODE
