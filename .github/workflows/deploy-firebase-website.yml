@@ -245,11 +245,15 @@ jobs:
             check(html.includes(marker), 'Website source is incomplete; missing marker: ' + marker);
           }
 
-          const previousVersion = String(sourceManifest.latestVersion || '').trim();
-          if (previousVersion && previousVersion !== version) {
-            const count = html.split(previousVersion).length - 1;
-            check(count > 0, 'Could not find the previous app version in the original website page.');
-            html = html.split(previousVersion).join(version);
+          const versionSlots = [
+            { pattern: /(<strong\\s+id="top-version">)[^<]*(<\\/strong>)/, label: 'top version' },
+            { pattern: /(<b\\s+id="release-version">)[^<]*(<\\/b>)/, label: 'release version' },
+            { pattern: /(<b\\s+id="release-build">)[^<]*(<\\/b>)/, label: 'release build number' },
+            { pattern: /("softwareVersion"\\s*:\\s*")[^"]+(")/, label: 'structured app version' },
+          ];
+          for (const slot of versionSlots) {
+            check(slot.pattern.test(html), 'Official website is missing its ' + slot.label + ' marker.');
+            html = html.replace(slot.pattern, '$1' + (slot.label === 'release build number' ? build : version) + '$2');
           }
           html = html.replace(
             /https:\/\/github\.com\/mralmwry173-ship-it\/matjar-yemen-android\/releases\/tag\/v[0-9.]+/g,
