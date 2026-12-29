@@ -7,7 +7,6 @@ on:
     branches: [main]
     paths:
       - 'website-source/**'
-      - '.github/workflows/deploy-firebase-website.yml'
   workflow_dispatch:
     inputs:
       release_tag:
@@ -72,6 +71,29 @@ jobs:
             --dir release-apk
           test -s release-apk/app-release.apk
           echo "Downloaded release APK."
+
+      - name: Download Flutter Web application bundle for iPhone and browsers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-web release-web/unpacked
+          if gh release download "$RELEASE_TAG" \\
+            --repo "$GITHUB_REPOSITORY" \\
+            --pattern "flutter-web.zip" \\
+            --dir release-web; then
+            test -s release-web/flutter-web.zip
+            unzip -q release-web/flutter-web.zip -d release-web/unpacked
+            test -s release-web/unpacked/index.html
+            test -s release-web/unpacked/flutter_bootstrap.js
+            echo "Flutter Web PWA bundle validated for $RELEASE_TAG."
+          elif [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            echo "A published app release must include flutter-web.zip; refusing to publish the iPhone web app without it." >&2
+            exit 1
+          else
+            echo "No Flutter Web bundle is attached to this legacy/manual release; website-only deployment will continue."
+          fi
 
       - name: Validate APK package, version, and build number
         id: apk
@@ -294,6 +316,10 @@ jobs:
             hosting: {
               public: 'public',
               ignore: ['firebase.json', '**/.*', '**/node_modules/**'],
+              rewrites: [
+                { source: '/app', destination: '/app/index.html' },
+                { source: '/app/**', destination: '/app/index.html' },
+              ],
               headers: [
                 {
                   source: '/app-update.json',
@@ -301,6 +327,14 @@ jobs:
                     { key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, max-age=0' },
                     { key: 'Pragma', value: 'no-cache' },
                   ],
+                },
+                {
+                  source: '/app/index.html',
+                  headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
+                },
+                {
+                  source: '/app/flutter_service_worker.js',
+                  headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
                 },
               ],
             },
@@ -311,6 +345,20 @@ jobs:
           console.log('Prepared Firebase site for ' + version + '+' + build + ' (' + apkSizeMb + ' MB).');
           console.log('Original developer and support details were preserved.');
           NODE
+
+      - name: Install the Flutter Web app under /app
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -d release-web/unpacked ]; then
+            mkdir -p firebase-site/public/app
+            cp -a release-web/unpacked/. firebase-site/public/app/
+            test -s firebase-site/public/app/index.html
+            test -s firebase-site/public/app/flutter_bootstrap.js
+            echo "Flutter Web app staged at /app/."
+          else
+            echo "Legacy release: no Flutter Web app bundle was attached."
+          fi
 
       - name: Configure Firebase Application Default Credentials
         shell: bash
