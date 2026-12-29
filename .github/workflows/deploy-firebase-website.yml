@@ -78,12 +78,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p release-web release-web/unpacked
+          mkdir -p release-web
           if gh release download "$RELEASE_TAG" \\
             --repo "$GITHUB_REPOSITORY" \\
             --pattern "flutter-web.zip" \\
             --dir release-web; then
             test -s release-web/flutter-web.zip
+            mkdir -p release-web/unpacked
             unzip -q release-web/flutter-web.zip -d release-web/unpacked
             test -s release-web/unpacked/index.html
             test -s release-web/unpacked/flutter_bootstrap.js
