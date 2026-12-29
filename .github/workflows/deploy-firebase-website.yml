@@ -208,6 +208,28 @@ jobs:
           const apkSizeMb = (apkInfo.size / (1024 * 1024)).toFixed(2);
 
           let html = await readFile(join(publicDir, 'index.html'), 'utf8');
+          const flutterWebIndex = await readFile('release-web/unpacked/index.html', 'utf8').catch(() => '');
+          const flutterWebAvailable = flutterWebIndex.includes('flutter_bootstrap.js');
+          if (flutterWebAvailable) {
+            const webUiPatches = [
+              ["link.href = isIos ? '#features' : (url || FALLBACK_APK);",
+                "link.href = url || (isIos ? '#ios-install-guide' : FALLBACK_APK);"],
+              ["updateApkLinks('#ios-install-guide', 'طريقة إضافة متجر يمن إلى الشاشة الرئيسية', true);",
+                "updateApkLinks('/app/', 'فتح متجر يمن على iPhone', true);"],
+              ["setText('device-title', 'يمكن إضافة موقع متجر يمن إلى الشاشة الرئيسية');",
+                "setText('device-title', 'تطبيق متجر يمن جاهز لأجهزة iPhone');"],
+              ["setText('device-message', 'افتح الموقع من Safari ثم اتبع خطوات إضافة الموقع كنسخة ويب على الشاشة الرئيسية. لن نحاول تنزيل ملف Android على جهاز Apple.');",
+                "setText('device-message', 'افتح نسخة متجر يمن عبر Safari ثم استخدم زر المشاركة واختر إضافة إلى الشاشة الرئيسية.');"],
+              ['هذه نسخة ويب من الموقع الرسمي، وليست تطبيق iOS أصليًا من App Store. لإضافتها إلى الشاشة الرئيسية:',
+                'هذه نسخة متجر يمن للويب وليست تطبيق iOS أصليًا من App Store. افتحها في Safari على iPhone ثم أضفها إلى الشاشة الرئيسية:'],
+              ['افتح هذه الصفحة في متصفح <strong>Safari</strong> على iPhone أو iPad.',
+                'افتح تطبيق متجر يمن عبر زر التنزيل أعلاه في متصفح <strong>Safari</strong>.'],
+            ];
+            for (const [before, after] of webUiPatches) {
+              check(html.includes(before), 'Website iPhone install UI marker is missing: ' + before.slice(0, 80));
+              html = html.replace(before, after);
+            }
+          }
           const markers = [
             'id="developer"',
             'مهند وليد محمد الجنيد',
@@ -394,25 +416,38 @@ jobs:
           set -euo pipefail
           firebase deploy --only hosting --project matjar-yemen --non-interactive
 
-      - name: Verify the live website and update manifest
+      - name: Verify the live website, update manifest, and iPhone web app
         shell: bash
         env:
           EXPECTED_VERSION: ${{ steps.apk.outputs.version }}
           EXPECTED_BUILD: ${{ steps.apk.outputs.build }}
+          EXPECT_WEB_APP: ${{ github.event_name == 'release' && 'true' || 'false' }}
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
           const base = 'https://matjar-yemen.web.app';
-          const [homeResponse, manifestResponse, logoResponse] = await Promise.all([
+          const [homeResponse, manifestResponse, logoResponse, appResponse] = await Promise.all([
             fetch(base + '/?verify=' + Date.now()),
             fetch(base + '/app-update.json?verify=' + Date.now(), { cache: 'no-store' }),
             fetch(base + '/store-logo-header.webp?verify=' + Date.now(), { cache: 'no-store' }),
+            process.env.EXPECT_WEB_APP === 'true'
+              ? fetch(base + '/app/?verify=' + Date.now(), { cache: 'no-store' })
+              : Promise.resolve(null),
           ]);
-          if (!homeResponse.ok || !manifestResponse.ok || !logoResponse.ok) {
+          if (!homeResponse.ok || !manifestResponse.ok || !logoResponse.ok ||
+              (appResponse && !appResponse.ok)) {
             throw new Error('Firebase Hosting verification returned HTTP ' +
-              homeResponse.status + ' / ' + manifestResponse.status + ' / ' + logoResponse.status);
+              homeResponse.status + ' / ' + manifestResponse.status + ' / ' + logoResponse.status +
+              (appResponse ? ' / ' + appResponse.status : ''));
           }
           const html = await homeResponse.text();
+          if (appResponse) {
+            const appHtml = await appResponse.text();
+            if (!appHtml.includes('flutter_bootstrap.js')) {
+              throw new Error('Flutter Web app is not served correctly from /app/.');
+            }
+            console.log('SUCCESS: iPhone/browser Flutter Web app is deployed at ' + base + '/app/');
+          }
           const manifest = await manifestResponse.json();
           const logoContentType = logoResponse.headers.get('content-type') || '';
           if (!html.includes('store-logo-header.webp') || !logoContentType.includes('image/webp')) {
@@ -454,7 +489,7 @@ jobs:
               host: 'matjar-yemen.web.app',
               key,
               keyLocation,
-              urlList: [base + '/']
+              urlList: process.env.EXPECT_WEB_APP === 'true' ? [base + '/', base + '/app/'] : [base + '/']
             })
           });
           if (response.status !== 200 && response.status !== 202) {
