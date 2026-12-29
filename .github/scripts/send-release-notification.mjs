@@ -170,7 +170,7 @@ async function main() {
       },
       data: {
         type: 'app_update',
-        route: '/notifications',
+        route: '/app-updates',
         version,
         build: String(build),
         apkUrl,
