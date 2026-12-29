@@ -246,10 +246,10 @@ jobs:
           }
 
           const versionSlots = [
-            { pattern: /(<strong\\s+id="top-version">)[^<]*(<\\/strong>)/, label: 'top version' },
-            { pattern: /(<b\\s+id="release-version">)[^<]*(<\\/b>)/, label: 'release version' },
-            { pattern: /(<b\\s+id="release-build">)[^<]*(<\\/b>)/, label: 'release build number' },
-            { pattern: /("softwareVersion"\\s*:\\s*")[^"]+(")/, label: 'structured app version' },
+            { pattern: /(<strong\s+id="top-version">)[^<]*(<\/strong>)/, label: 'top version' },
+            { pattern: /(<b\s+id="release-version">)[^<]*(<\/b>)/, label: 'release version' },
+            { pattern: /(<b\s+id="release-build">)[^<]*(<\/b>)/, label: 'release build number' },
+            { pattern: /("softwareVersion"\s*:\s*")[^"]+(")/, label: 'structured app version' },
           ];
           for (const slot of versionSlots) {
             check(slot.pattern.test(html), 'Official website is missing its ' + slot.label + ' marker.');
