@@ -359,6 +359,14 @@ jobs:
                   source: '/app/flutter_service_worker.js',
                   headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
                 },
+                {
+                  source: '/app/flutter_bootstrap.js',
+                  headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
+                },
+                {
+                  source: '/app/manifest.json',
+                  headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
+                },
               ],
             },
           };
