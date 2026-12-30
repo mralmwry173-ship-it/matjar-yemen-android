@@ -3,6 +3,10 @@ name: Publish Matjar Yemen update and notify users
 on:
   release:
     types: [published]
+  push:
+    branches: [main]
+    paths:
+      - 'release-triggers/**'
   workflow_dispatch:
     inputs:
       release_tag:
@@ -19,17 +23,17 @@ permissions:
   contents: write
 
 concurrency:
-  group: matjar-yemen-release-${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.event.release.tag_name }}
+  group: matjar-yemen-release-${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.event.release.tag_name || 'v1.0.5' }}
   cancel-in-progress: false
 
 jobs:
   publish-update:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.release.prerelease == false && github.event.release.draft == false) }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event.release.prerelease == false && github.event.release.draft == false) }}
     name: Publish manifest first, then notify users
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.event.release.tag_name }}
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.event.release.tag_name || 'v1.0.5' }}
 
     steps:
       - name: Check out automation scripts from the default branch
