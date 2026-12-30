@@ -79,9 +79,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-web
-          if gh release download "$RELEASE_TAG" \\
-            --repo "$GITHUB_REPOSITORY" \\
-            --pattern "flutter-web.zip" \\
+          if gh release download "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "flutter-web.zip" \
             --dir release-web; then
             test -s release-web/flutter-web.zip
             mkdir -p release-web/unpacked
